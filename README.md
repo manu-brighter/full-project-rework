@@ -78,7 +78,27 @@ If Fable 5 isn't available, the skill falls back to Opus without blocking.
 
 ## Installation
 
-Clone this repo into your Claude Code skills directory:
+**Install it from the new home** — one command instead of a manual clone, and you get
+four more skills plus five agents alongside it:
+
+```bash
+/plugin marketplace add manu-brighter/claude-code-kit
+/plugin install dev-workflow
+```
+
+Then in any project:
+
+```
+/full-project-rework
+```
+
+<details>
+<summary><b>Legacy install from this archived repo</b></summary>
+
+<br>
+
+Still works, but receives no further updates. Clone into your Claude Code skills
+directory:
 
 **macOS / Linux:**
 ```bash
@@ -94,11 +114,11 @@ git clone https://github.com/manu-brighter/full-project-rework `
 
 > If your Claude Code installation uses a different skills path (e.g., `.claude-private/skills/`), clone there instead.
 
-Then in any project:
+If you already cloned this repo, `git pull` once to get the final release, then switch
+to the marketplace when convenient — the two are the same skill, but only the
+marketplace copy will keep improving.
 
-```
-/full-project-rework
-```
+</details>
 
 <br>
 
