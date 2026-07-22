@@ -10,6 +10,20 @@
 
 <br>
 
+> [!IMPORTANT]
+> **This skill has moved to [`manu-brighter/claude-code-kit`](https://github.com/manu-brighter/claude-code-kit).**
+>
+> That repository is a Claude Code **plugin marketplace**, so installation is one command instead of a manual clone, and it carries four more skills plus five agents:
+>
+> ```bash
+> /plugin marketplace add manu-brighter/claude-code-kit
+> /plugin install dev-workflow
+> ```
+>
+> This repository is **archived**. The skill below is the final standalone release and still works if you have already cloned it — but it will not receive further updates. Development continues in the new repo.
+
+<br>
+
 > A Claude Code skill that runs a **complete, autonomous, three-phase project overhaul** — parallel analyzer subagents scan the codebase for issues, senior-dev reviewer subagents triage what actually ships, and implementer subagents apply the approved changes as clean, atomic commits. One command. No micromanaging.
 
 <br>

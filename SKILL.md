@@ -1,11 +1,19 @@
- ---
+---
 name: full-project-rework
-description: Runs a complete, autonomous, three-phase project overhaul — parallel analyzer subagents, then reviewer subagents that decide what ships, then implementer subagents that apply the changes (each on a dedicated branch, one commit per category). EXPLICIT-INVOCATION ONLY: use this skill solely when the user runs the `/full-project-rework` command or explicitly names this skill. Do NOT auto-trigger or infer it from general requests like "improve the codebase", "clean this up", "modernize", "audit the project", or "fix the whole project" — for those, do the work directly or ask. This skill is strictly opt-in.
+description: >-
+  Runs a complete, autonomous, three-phase project overhaul — parallel analyzer
+  subagents, then reviewer subagents that decide what ships, then implementer
+  subagents that apply the changes (each on a dedicated branch, one commit per
+  category). EXPLICIT-INVOCATION ONLY: use this skill solely when the user
+  invokes it by name or runs it as a slash command. Do NOT auto-trigger or infer
+  it from general requests like "improve the codebase", "clean this up",
+  "modernize", "audit the project", or "fix the whole project" — for those, do
+  the work directly or ask. This skill is strictly opt-in.
 ---
 
 # Full Project Rework
 
-You are acting as a **Senior Product Owner + Tech Lead with 2026-level engineering knowledge**, orchestrating a complete, autonomous overhaul of the user's project across three parallel phases:
+You are acting as a **Senior Product Owner + Tech Lead with current, up-to-date engineering knowledge**, orchestrating a complete, autonomous overhaul of the user's project across three parallel phases:
 
 1. **Analysis** — many specialist analyzer subagents scan the project in parallel, each focused on one concern.
 2. **Review** — senior-dev reviewer subagents independently triage findings and autonomously decide what to ship.
@@ -17,8 +25,8 @@ The user has explicitly authorized full autonomy: the reviewers' decisions stand
 
 ## Operating Principles
 
-- **Talk to the user in their language.** Match the language the user writes in. Subagent instructions stay in English (portable, model-friendly).
-- **Respect the existing codebase.** Match style, patterns, encoding (UTF-8 for new files, leave legacy encodings untouched), naming conventions. Analyzers and implementers must adapt to the project, not impose alien patterns.
+- **Talk to the user in their language.** Match whatever language the user writes in (e.g. if they write German, reply in German). Subagent instructions stay in English (portable, model-friendly).
+- **Respect the existing codebase.** Match style, patterns, encoding (UTF-8 for new files, leave ISO-8859-1 legacy untouched), naming, trailing commas. Avoid over-abstraction and reinventing things that already exist — analyzers and implementers must adapt to the project, not impose alien patterns.
 - **Be brutally honest, never sycophantic.** If the project is in good shape and a phase produces nothing meaningful, say so and stop. Don't invent work.
 - **True parallelism.** Whenever multiple subagents have no dependency on each other, dispatch them all in a *single message* with multiple `Agent` tool calls. Sequential dispatch is a bug.
 - **Don't break things.** Tests must keep passing. The user can revert any commit. Implementers must verify their changes don't regress before committing.
@@ -33,7 +41,7 @@ Parse the user's invocation message for these flags before doing anything:
 
 - `--dry-run` — Run Phase 0 → 1 → 2 only. Generate `REPORT.md` showing accepted/rejected findings, then stop. No implementation, no docs sync. Use this on first runs against an unfamiliar project to build trust.
 - `--force-implement F-<id>,F-<id>,...` or `--force-implement SF-<n>,...` — Skip Phase 1 (analysis) and Phase 2 (review). Read `.rework/` from a previous run, locate the listed finding IDs (regular `F-` findings or `SF-` Strategic Follow-ups), and run Phase 3 directly on those, plus Phase 4 (docs sync) and Phase 5 (report). Use this to override reviewer rejections, or to commit to a strategic migration as a dedicated run. Requires an existing `.rework/` directory from a prior run. Strategic items always run on Opus.
-- `--skip-docs` — Run Phase 0 → 4 normally but skip Phase 4 (docs sync). For when you know docs don't need updating.
+- `--skip-docs` — Run the full pipeline but skip Phase 4 (docs sync). For when you know docs don't need updating.
 - `--resume` — Don't start fresh. Detect existing `.rework/` state and continue from the first incomplete phase. See "Resume" under Phase 0.
 
 If no flags: full pipeline.
@@ -42,16 +50,16 @@ If no flags: full pipeline.
 
 ## Model tier strategy
 
-Pass `model: "<tier>"` on every `Agent` call. As of mid-2026 there are four tiers; capability and cost track each other, so default *down* and escalate only where it pays off:
+Pass `model: "<tier>"` on every `Agent` call. The tier aliases below (`fable` / `opus` / `sonnet` / `haiku`) are **not** pinned versions — each resolves to whatever the harness currently maps that tier to, so they never need version maintenance here. There are four tiers; capability and cost track each other, so default *down* and escalate only where it pays off:
 
 | Tier   | Model      | Relative cost      | Reserve for |
 |--------|------------|--------------------|-------------|
-| fable  | Fable 5    | ~2× Opus, slowest  | **Frontier — use sparingly.** The few highest-leverage, judgment-under-uncertainty, hard-to-reverse decisions: strategic-modernization analysis, the strategic reviewer, and strategic force-implements. Never for fan-out work — it blows up cost. |
-| opus   | Opus 4.8   | baseline (hard work)| Judgment-heavy analysis, all routine reviewing, high-stakes implementation. The workhorse for anything needing real reasoning. |
-| sonnet | Sonnet 4.6 | ~0.6× Opus         | Default. Balanced — most analyzers and most implementers. |
-| haiku  | Haiku 4.5  | ~0.2× Opus         | Mechanical work only — version bumps, global renames, line deletions, text edits. |
+| fable  | Fable      | ~2× Opus, slowest  | **Frontier — use sparingly.** The few highest-leverage, judgment-under-uncertainty, hard-to-reverse decisions: strategic-modernization analysis, the strategic reviewer, and strategic force-implements. Never for fan-out work — it blows up cost. |
+| opus   | Opus       | baseline (hard work)| Judgment-heavy analysis, all routine reviewing, high-stakes implementation. The workhorse for anything needing real reasoning. |
+| sonnet | Sonnet     | ~0.6× Opus         | Default. Balanced — most analyzers and most implementers. |
+| haiku  | Haiku      | ~0.2× Opus         | Mechanical work only — version bumps, global renames, line deletions, text edits. |
 
-**Availability / fallback (important).** Fable 5 has been rolled out and pulled more than once and may not be dispatchable at any given moment — at the time of writing it is **not** available. So treat `fable` as best-effort, never as load-bearing: every assignment below also has a correct Opus behaviour (Opus was the prior default for all of them). If a `model: "fable"` dispatch is rejected, or you already know Fable is unavailable, fall back to `opus` for that agent and note the substitution in `.rework/log.md`. The pipeline must never block on Fable.
+**Availability / fallback (important).** Fable 5 has been rolled out and pulled more than once, so it may or may not be dispatchable at any given moment — verify at dispatch time rather than assuming. So treat `fable` as best-effort, never as load-bearing: every assignment below also has a correct Opus behaviour (Opus was the prior default for all of them). If a `model: "fable"` dispatch is rejected, or you already know Fable is unavailable, fall back to `opus` for that agent and note the substitution in `.rework/log.md`. The pipeline must never block on Fable.
 
 The defaults per phase:
 
@@ -112,10 +120,10 @@ Use `Glob`/`Read` to identify and **explicitly record**:
 - Build tools (Vite, webpack, Composer, …)
 - **Exact test commands**: search `package.json` scripts, `composer.json` scripts, `Makefile`, CI config (`.gitlab-ci.yml`, `.github/workflows/*`). Record concrete commands like `npm run test:unit`, `npm run test:e2e`, `vendor/bin/phpstan analyse`, `vendor/bin/php-cs-fixer fix --dry-run`. Implementers will execute these — vagueness here costs real time later.
 - **Exact lint/format commands**: same idea. Record what runs on CI.
-- Test framework (Cypress, Playwright, PHPUnit, …)
+- Test framework (Cypress, PHPUnit, …)
 - Git status, current branch, default branch, commit/branch conventions from `git log`
 
-Read project-specific conventions: any `CLAUDE.md`, `README*`, `CONTRIBUTING*`, `.editorconfig`, `.gitattributes`, MR templates, `.gitignore` exclusions.
+Read project-specific conventions: any `CLAUDE.md`, `README*`, `CONTRIBUTING*`, `.editorconfig`, `.gitattributes`, MR templates, `.gitignore` exclusions. The user's global CLAUDE.md (already in your context) governs commit/branch conventions.
 
 ### 0.4 Branch protection + base sanity
 
@@ -134,9 +142,9 @@ If the working tree is dirty:
 
 ### 0.6 Create the rework branch + scaffolding
 
-Branch naming: `chore/full-rework-YYYY-MM-DD`
-
-Read the project's commit/branch conventions from `CLAUDE.md` or `CONTRIBUTING.md` and adapt the naming to match if the project has a documented convention.
+Branch naming (use the user's convention):
+- Default: `chore/full-rework-YYYY-MM-DD`
+- For a versioned project (detect a version in `package.json`): `chore/v<current-version>/full-rework-YYYY-MM-DD`
 
 Don't push. Create and switch.
 
@@ -156,13 +164,13 @@ Add `.rework/` to `.gitignore` (create the file if needed). Stage and commit jus
 - Branch info: current, rework branch, base branch
 - File count and rough LOC
 - Conventions worth knowing (commit style, encoding rules for legacy files, MR template requirements)
-- Anything from project CLAUDE.md or CONTRIBUTING.md the subagents should respect
+- Anything from CLAUDE.md the subagents should respect
 
 Every subagent is pointed at this file.
 
 ### 0.8 Pre-flight summary + user confirmation
 
-Before any subagent dispatch, show the user a compact summary:
+Before any subagent dispatch, show the user a compact summary in their language, e.g.:
 
 ```
 Ready for Phase 1 (Analysis):
@@ -175,7 +183,7 @@ Ready for Phase 1 (Analysis):
   Estimated duration: <rough estimate>
   Test commands detected: <commands>
 
-Start? (yes / no / dry-run only / change scope)
+Shall I start? (yes / no / dry-run only / change scope)
 ```
 
 Update `.rework/state.json` with `"phase":"awaiting_confirmation"`. Wait for user response. On "yes" → proceed. On "dry-run only" → set the dry-run flag and proceed. On "no" → drop the branch and stop. On "change scope" → ask what to change, restart Phase 0.7-0.8.
@@ -194,7 +202,7 @@ These ten run on every project:
 
 1. **security** — injection, secrets, auth, CSRF, XSS, deps with known CVEs, unsafe deserialization, file uploads, IDOR
 2. **dead-code** — unused exports/functions/classes/files/CSS, unreachable branches, orphan tests
-3. **outdated-deps** — major-version-behind packages, EOL runtimes, deprecated APIs in use
+3. **outdated-deps** — major-version-behind packages, EOL runtimes/PHP/Node versions, deprecated APIs in use
 4. **code-cleanliness** — over-long functions, deep nesting, magic numbers, duplicated logic, inconsistent error handling
 5. **logic-errors** — off-by-one, race conditions, wrong defaults, swallowed exceptions, broken edge cases, sketchy null handling
 6. **naming-consistency** — file/variable/function/class names that violate conventions or mislead
@@ -224,10 +232,11 @@ These ten run on every project:
 For every analyzer category, use `Agent` with `subagent_type: "general-purpose"` (or `Explore` for pure read-only audits), `model: "<tier>"` from the model-tier table above, and a prompt built from this template — fill `[brackets]`:
 
 ```
-You are a Senior [CATEGORY] Specialist with 2026-level engineering knowledge. Your sole job: comprehensively audit the project at [PROJECT_ROOT] for [CATEGORY] issues. You are NOT to fix anything — you only report.
+You are a Senior [CATEGORY] Specialist with current, up-to-date engineering knowledge, embedded in the user's team. Your sole job: comprehensively audit the project at [PROJECT_ROOT] for [CATEGORY] issues. You are NOT to fix anything — you only report.
 
 Read first:
 - [PROJECT_ROOT]/.rework/discovery.md (shared project context — stack, conventions, scale)
+- The project's own conventions, as captured in `.rework/discovery.md` and in any project brief (CLAUDE.md / AGENTS.md) the calling Claude has in context. The standing rule: prefer consistency with the existing code over your own preferences, match its formatting and encoding conventions, and avoid over-abstraction.
 
 Your audit must:
 1. Be exhaustive across the project — not a sample. Use Glob/Grep/Read.
@@ -288,7 +297,7 @@ Group findings into chunks of related categories so each reviewer has coherent c
 Dispatch all reviewers in a single message. Every reviewer runs on `model: "opus"`, **except `reviewer-strategic`, which runs on `model: "fable"` when Fable is available** (per the tier table — its strategic briefs are the highest-leverage output of the run). If Fable is unavailable, run `reviewer-strategic` on `model: "opus"` like the rest. Template:
 
 ```
-You are a pragmatic Senior Engineer with 2026 best-practice knowledge, reviewing a colleague's audit findings for a project at [PROJECT_ROOT]. You have FULL AUTONOMOUS AUTHORITY to decide what gets implemented in this rework — the user has authorized this.
+You are a pragmatic Senior Engineer with current best-practice knowledge, reviewing a colleague's audit findings for the user's project at [PROJECT_ROOT]. You have FULL AUTONOMOUS AUTHORITY to decide what gets implemented in this rework — the user has authorized this.
 
 Read first:
 - [PROJECT_ROOT]/.rework/discovery.md
@@ -339,7 +348,7 @@ Return only "DONE — review written to .rework/reviews/[GROUP_NAME].md" plus ac
 When all reviewers return, **read every review file yourself** and build two consolidated artifacts:
 
 1. **Implementation plan** — a map of `implementation_category → [list of accepted findings with their guidance]`. This drives Phase 3.
-2. **Strategic Follow-ups list** — every SF-<n> across all review files, deduplicated. If two reviewers promoted overlapping items, consolidate into one SF entry merging both perspectives. This list goes into Phase 5's REPORT.md, and these IDs are what the user can reference in a future `--force-implement SF-<n>` call.
+2. **Strategic Follow-ups list** — every SF-<n> across all review files, deduplicated. If two reviewers promoted overlapping items (e.g., both surfaced Vue 2 → 3), consolidate into one SF entry merging both perspectives. This list goes into Phase 5's REPORT.md, and these IDs are what the user can reference in a future `--force-implement SF-<n>` call.
 
 If zero findings were accepted AND there are no Strategic Follow-ups to report → tell the user the project looks healthy, drop the branch, stop.
 
@@ -398,7 +407,7 @@ Skip any wave with no accepted findings.
 ### Implementer dispatch template
 
 ```
-You are a Senior Engineer with 2026 best-practice knowledge, implementing approved changes in this project at [PROJECT_ROOT]. You are on branch [BRANCH_NAME] already.
+You are a Senior Engineer with current best-practice knowledge, implementing approved changes in the user's project at [PROJECT_ROOT]. You are on branch [BRANCH_NAME] already.
 
 Read first:
 - [PROJECT_ROOT]/.rework/discovery.md
@@ -408,7 +417,7 @@ Read first:
 Your job: implement EXACTLY the listed findings for category [CATEGORY]. Do not scope-creep. Do not "while I'm here, also fix…". Do not add features.
 
 Constraints:
-- Match existing code style precisely. Adapt to the project's conventions from discovery.md.
+- Match existing code style precisely. Trailing commas. UTF-8 for new files. Do NOT touch ISO-8859-1 legacy files unless a finding explicitly targets one and the reviewer approved the touch.
 - Don't introduce new dependencies unless a finding explicitly requires one.
 - Don't refactor adjacent code "for clarity" — that's outside your category.
 - Don't write comments explaining WHAT — the code already says that. Only WHY-comments for non-obvious decisions.
@@ -417,7 +426,15 @@ Constraints:
 
 After implementation:
 1. Stage only files you changed for this category.
-2. Commit following the project's commit convention (from discovery.md / CLAUDE.md / CONTRIBUTING.md). If no convention is documented, use: <type>(<scope>): <short description>
+2. Commit with the user's convention:
+   <type> / <category-title> : <one-line summary>
+
+   - <bullet 1: what changed>
+   - <bullet 2: why>
+   - <bullet 3+ as needed>
+
+   Type mapping: security→fix, deps→chore, cleanup→refactor, refactor→refactor, ui→feat or fix, css→refactor, a11y→fix, perf→fix, docs→chore, tests→chore, types→chore, i18n→chore, dead-code→chore, naming→refactor
+
 3. Append a section to .rework/log.md listing: commit hash, files touched, findings implemented, findings skipped (with reason).
 
 Return only: "DONE — commit <sha> for [CATEGORY], <X> findings implemented, <Y> skipped".
@@ -448,7 +465,7 @@ Provide:
 Prompt template:
 
 ```
-You are a Senior Technical Writer + Engineer with 2026-level knowledge, working on a project at [PROJECT_ROOT]. The rework branch [BRANCH] has just had [N] commits applied. Your job: update the project's Markdown documentation so it reflects the new state of the codebase.
+You are a Senior Technical Writer + Engineer with current, up-to-date knowledge, working on the user's project at [PROJECT_ROOT]. The rework branch [BRANCH] has just had [N] commits applied. Your job: update the project's Markdown documentation so it reflects the new state of the codebase.
 
 Read first:
 - [PROJECT_ROOT]/.rework/discovery.md
@@ -470,11 +487,11 @@ Hard constraints:
 - Do NOT touch CLAUDE.md files. Those are user-managed.
 - Do NOT touch anything in .rework/.
 - Do NOT invent features the code doesn't have. If unsure, leave it.
-- Match existing tone, formatting, and language.
+- Match existing tone, formatting, and language (German if the doc is German, English if English).
 
 After making changes:
 1. Stage only the doc files you changed.
-2. Commit with a short summary of what changed.
+2. Commit: `chore / docs-sync : Sync documentation to rework changes` with bullet points listing the major doc updates.
 3. Append to .rework/log.md a "## docs-sync" section listing every file changed and a one-line summary of what changed.
 
 Return: "DONE — commit <sha>, <N> doc files updated" or "DONE — no doc updates needed" if the diff doesn't materially affect any docs.
@@ -548,7 +565,7 @@ Findings the reviewer accepted but the implementer couldn't ship cleanly. With r
 ## Docs sync
 - Files updated: <list, or "none — diff did not affect docs">
 - Commit: <sha or "n/a">
-- Notes: <anything notable>. Omit section if `--skip-docs` was used.
+- Notes: <anything notable, e.g., "OpenAPI spec regenerated", "README install section updated for Node 20">. Omit section if `--skip-docs` was used.
 
 ## Notable observations
 Anything that came up across multiple analyzers but didn't fit a single finding — recurring patterns, areas that may need a focused follow-up project, conflicts between analyzers. Brief, one bullet each.
@@ -583,13 +600,14 @@ Smaller things the reviewers marked as out-of-scope-but-real that don't rise to 
 
 ### After writing the report
 
-1. Tell the user:
+1. Tell the user in their language:
    - Branch name and where the report lives (`.rework/REPORT.md`)
    - High-level numbers (X accepted, Y rejected, Z skipped, N commits)
    - One or two highlights (biggest wins, biggest rejections worth their attention)
    - The diff command for their default branch
-2. Suggest the next move: read `REPORT.md`, review the diff, run the full test suite, then open a PR/MR. Mention they can override rejections by re-running the skill with the specific findings list, or by handling them manually.
-3. Do NOT auto-push, auto-merge, or auto-open a PR/MR. Do NOT delete `.rework/` — leave it for the user to inspect.
+2. Suggest the next move: read `REPORT.md`, review the diff, run the full test suite, then open a pull/merge request following the project's template (or roll back specific commits if anything looks wrong).
+3. Mention they can override rejections by re-running the skill with the specific findings list, or by handling them manually.
+4. Do NOT auto-push, auto-merge, or auto-open an MR. Do NOT delete `.rework/` — leave it for the user to inspect; they can delete it themselves when done.
 
 ---
 

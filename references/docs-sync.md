@@ -43,7 +43,7 @@ These are the high-signal patterns that usually require doc updates:
 
 ### Renames
 - Function / class / method renamed → search docs for the old name, update where it appears as a user-facing reference (commands, API examples, "how to use X"). Internal-implementation mentions usually don't need updating because docs shouldn't have been citing implementation details.
-- File / module renamed → update file paths in docs, import examples, "see X.js" pointers.
+- File / module renamed → update file paths in docs, import examples, "see X.php" pointers.
 - CLI command renamed → all README/usage doc examples.
 - Config key renamed → README config sections, env example files (`.env.example`).
 
@@ -62,8 +62,8 @@ These are the high-signal patterns that usually require doc updates:
 
 ### Version bumps
 - Node / PHP / Python runtime → README "Requirements" / "Prerequisites" sections, badges, CI examples.
-- Framework major version — only happens in big rewrites, but if so: README, ARCHITECTURE, migration notes.
-- Major dep bump — usually invisible to docs. Only update if docs show install-pinning to the old version.
+- Framework major version (Vue 2→3, etc.) — only happens in big rewrites, but if so: README, ARCHITECTURE, migration notes.
+- Major dep bump (e.g., axios 0.x → 1.x) — usually invisible to docs. Only update if docs show install-pinning to the old version.
 
 ### Type / API surface changes
 - Public function signature changed → JSDoc/PHPDoc on that function if it exists, API reference docs.
@@ -97,15 +97,15 @@ This is a fine outcome. Docs may have been general enough that the rework didn't
 
 ## Commit format
 
-Follow the project's commit convention from `discovery.md`. Single commit. Example:
+Single commit. The user's convention:
 
 ```
-chore(docs): sync documentation to rework changes
+chore / docs-sync : Sync documentation to rework changes
 
 - Update README install steps for Node 20 LTS requirement
 - Remove deprecated `legacy-export` command from usage docs
-- Sync OpenAPI spec to reflect renamed endpoint
-- Update CONTRIBUTING.md test commands for new config
+- Sync OpenAPI spec to reflect renamed `/api/v2/candidates/search` endpoint
+- Update CONTRIBUTING.md test commands for new php-cs-fixer config
 ```
 
 Bullets summarize the major doc updates. Skip nitpicks (typo fixes, single-word renames) — those don't deserve a bullet but they're fine to include in the commit silently.

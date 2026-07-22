@@ -49,7 +49,7 @@ Anything matching ANY of these:
 - Cross-cuts more than ~5 files in a structural way (not just a global rename)
 - Touches public/external API surface in a non-backward-compatible way
 - Requires new infrastructure (test harness, new dependency, new design system, new build target)
-- Touches load-bearing legacy code without explicit user direction
+- Touches load-bearing legacy code (ISO-8859-1 PHP, multi-year-old core controllers) in a non-trivial way
 
 → Default disposition is REJECT for this rework run. The finding is not necessarily *wrong* — it may be excellent — but it does not belong in a parallel-implementation run.
 
@@ -136,7 +136,7 @@ Reject only when there's a real reason. These are the categories:
 - **Requires new infrastructure.** Needs a new test harness, a new dependency, a new design system, before it's safe.
 - **Conflicts with documented conventions.** The project says "do X", finding says "do not-X" without a strong reason.
 - **Adds a new dependency** to solve a problem the existing stack already solves adequately.
-- **Touches load-bearing legacy code** without explicit user direction.
+- **Touches load-bearing legacy code** (especially ISO-8859-1 PHP files in a legacy front-end) without explicit user direction.
 - **Breaks an external-facing API** (REST endpoints with consumers, library exports). Even if "cleaner", external breakage is not in scope.
 - **Duplicates another finding.** Accept the better-written one, reject the duplicate.
 - **Non-actionable.** "Consider X", "investigate Y", "we might want to think about Z" — no concrete fix means there's nothing to implement.
@@ -149,19 +149,19 @@ Notice what's NOT on the reject list: low severity, small scope, cosmetic-but-co
 ## Edge cases
 
 **Conflicting findings from different analyzers.**
-- If two findings recommend opposite fixes, pick the one with the stronger argument and reject the other. Note the conflict in your reasoning.
+- If two findings recommend opposite fixes (e.g., "extract this duplicated logic" vs. "this duplicated logic is fine because it's diverging"), pick the one with the stronger argument and reject the other. Note the conflict in your reasoning.
 
 **A finding that overlaps with a much larger rejected finding.**
 - Accept the small piece if it stands alone. Reject if it only makes sense as part of the bigger thing.
 
 **Security findings.**
-- Critical/high security findings get high preference. Accept unless the fix would clearly break things. Even a partial mitigation is worth shipping.
+- Critical/high security findings get high preference. Accept unless the fix would clearly break things. Even a partial mitigation (e.g., adding input validation while a deeper fix is pending) is worth shipping.
 
 **Dependency upgrades.**
-- Accept patch and minor versions of well-known packages. Reject majors unless the analyzer documented breaking changes and the project's usage avoids them. For EOL runtimes, do NOT accept "upgrade framework X to Y" — that's a multi-week project. Note it as a follow-up.
+- Accept patch and minor versions of well-known packages. Reject majors unless the analyzer documented breaking changes and the project's usage avoids them. For EOL runtimes (Vue 2, PHP 7.4, Node < 20), do NOT accept "upgrade Vue to 3" — that's a multi-week project. Note it as a follow-up.
 
 **Dead code.**
-- High confidence required. If the analyzer cited only static greps and missed dynamic dispatch / reflection / magic methods, reject. Be extra cautious with codebases that use dynamic patterns.
+- High confidence required. If the analyzer cited only static greps and missed dynamic dispatch / reflection / magic methods, reject. If the codebase has clear dynamic patterns (Yii magic, Vue dynamic components, PHP magic methods), be extra cautious.
 
 **Cosmetic CSS / UI consistency.**
 - Accept if the project already has a design system / token file. Reject if accepting would require introducing one.
